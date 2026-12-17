@@ -34,16 +34,15 @@ Same approach as Vendi Tera: no game server and no accounts.
 
 ## Files
 
+All files sit in one folder (no subfolders), so they can be uploaded on github.com in one go.
+
 - `index.html`, `style.css`: page and styles
-- `js/cards.js`: the 150 cards (edit values here)
-- `js/engine.js`: rules, runs on the host only
-- `js/net.js`: MQTT and local test transport
-- `js/app.js`: screens, host loop and player client
-- `tools/fetch_photos.py`: optional helper that fetches free photos from Wikimedia Commons (not needed to run the game)
-- `js/photos.js`, `img/cards/`: card photos (one `<slug>.webp` per card; the slug is the card's row name in lowercase with dashes)
-- `sw.js`, `manifest.webmanifest`, `icons/`: installable app
+- `game.js`: the 150 cards, rules, online play and screens
+- `photos.js`: the 150 card photos, built in
+- `mqtt.min.js`: MQTT.js 5 for online play
+- `sw.js`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: installable app
+- `noto-sans-telugu-800.woff2`: Telugu title font (OFL)
 - `vercel.json`: makes sure phones always pick up new versions
-- `vendor/mqtt.min.js`: MQTT.js 5, `fonts/`: Noto Sans Telugu (OFL)
 
 ## Run it locally
 

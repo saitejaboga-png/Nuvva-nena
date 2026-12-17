@@ -7,8 +7,8 @@
   <meta name="description" content="A Telugu cinema trump card game for 2 to 6 players, each on their own phone.">
   <meta name="theme-color" content="#16070b">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Nuvva Nena">
@@ -18,12 +18,9 @@
   <div id="app"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
-  <script src="vendor/mqtt.min.js"></script>
-  <script src="js/cards.js"></script>
-  <script src="js/photos.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/net.js"></script>
-  <script src="js/app.js"></script>
+  <script src="mqtt.min.js"></script>
+  <script src="photos.js"></script>
+  <script src="game.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'NN Telugu';
-  src: url('fonts/noto-sans-telugu-800.woff2') format('woff2');
+  src: url('noto-sans-telugu-800.woff2') format('woff2');
   font-weight: 800;
   font-display: swap;
   unicode-range: U+0C00-0C7F, U+200C-200D, U+25CC;
