@@ -1,0 +1,16 @@
+{
+  "name": "Nuvva Nena",
+  "short_name": "Nuvva Nena",
+  "description": "Telugu cinema trump card game for 2 to 6 players",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16070b",
+  "theme_color": "#16070b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
