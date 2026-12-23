@@ -7,8 +7,9 @@ A Telugu cinema trump card game for 2 to 6 players, each on their own phone.
 - Each game shuffles the 150-card deck and deals a pile to each player. Auto deal: 2 players get 20 cards each, 3 get 15, 4 get 12, 5 get 10, 6 get 8. The host can change this.
 - You see only your top card. Turns go clockwise. On your turn, pick one of the 7 stats.
 - Everyone still in the game shows their top card. The highest value takes all the shown cards. For Debut year, the earliest year wins.
-- Tie at the top: the tied cards are set aside. The player who chose the stat picks a new stat from their next card (if they aren't in the tie, the next tied player clockwise picks). The tied players show their next cards, and that winner takes everything. If nobody tied has cards left, the set-aside cards go to the next round's winner.
-- Quick game (on by default): the weakest card of each round leaves the game. The deck shrinks every round, so every game ends with one player left, usually in 35 to 50 rounds.
+- Tie at the top: the tied cards are set aside and the tied players' next cards are compared straight away on the same stat. That winner takes everything; another tie repeats on the same stat. If nobody tied has cards left, the set-aside cards go to the next round's winner.
+- The round's winner keeps their own card and takes every other shown card, all to the bottom of their pile. Example: A has 5 cards, B has 10, B wins the round: A 4, B 11.
+- Quick game (optional, off by default): the weakest card of each round leaves the game instead of going to the winner. The deck shrinks every round, so games end with one player left, usually in 35 to 50 rounds.
 - Run out of cards and you are out.
 - Untimed: the last player holding cards wins. The round limit (default 100) is a backstop where the most cards wins. Timed: the most cards when the clock runs out wins.
 - Turn timer (default 20 s): if it runs out, a random stat is picked.

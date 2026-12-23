@@ -459,7 +459,7 @@ window.NN_PHOTOS = {
     cardsPerPlayer: 0, // 0 = auto by player count
     turnSecs: 20, // 0 = no turn timer
     compare: 'all', // 'all' = everyone, 'next' = only the next player
-    flop: true, // quick game: the weakest card of each round leaves the game
+    flop: false, // quick game (optional): the weakest card of each round leaves the game
   };
 
   const SETTING_CHOICES = {
@@ -469,10 +469,10 @@ window.NN_PHOTOS = {
     cardsPerPlayer: [0, 5, 8, 10, 12, 15, 20, 25],
     turnSecs: [0, 10, 15, 20, 30, 45],
     compare: ['all', 'next'],
-    flop: [true, false],
+    flop: [false, true],
   };
 
-  const REVEAL_MS = 5000;
+  const REVEAL_MS = 7500;
   const FIELD_KEYS = FIELDS.map((f) => f.key);
 
   function fieldDef(key) {
@@ -642,9 +642,8 @@ window.NN_PHOTOS = {
       }
     }
     cur.picker = picker;
-    s.phase = 'tiebreak';
-    s.deadline = s.settings.turnSecs ? now + s.settings.turnSecs * 1000 : 0;
-    return s;
+    // The tied players' next cards are compared straight away on the same stat
+    return playStep(s, field, rng, now);
   }
 
   function settle(s, winner, rng, now) {
@@ -1685,24 +1684,34 @@ window.NN_PHOTOS = {
       <div class="tiles">${tiles}</div></div>`;
   }
 
-  function miniCard(play, field, cls) {
+  function miniCard(play, field, cls, delay) {
     const c = CARDS[play.card];
-    return `<div class="mini ${cls}" style="--rc:${ROLES[c.role].color}">${photo(c, 'mph')}<div class="who">${esc(pname(play.pid))}</div><div class="mname">${esc(
+    const anim = delay != null;
+    const face = `<div class="mini ${cls}" style="--rc:${ROLES[c.role].color}">${photo(c, 'mph')}<div class="who">${esc(pname(play.pid))}</div><div class="mname">${esc(
       c.name
     )}</div><div class="mval">${fmt(field, play.value)}</div></div>`;
+    if (!anim) return face;
+    return `<div class="miniflip" data-pid="${esc(play.pid)}" data-card="${play.card}" style="animation-delay:${delay}ms"><div class="mback"><span>నువ్వా<br>నేనా</span></div>${face}</div>`;
   }
 
-  function playersStrip(g) {
+  function playersStrip(g, before) {
     return `<div class="strip">${g.players
       .map((p, i) => {
+        const shown = before && before[p.id] != null ? before[p.id] : p.count;
+        const showOut = p.out && !(before && before[p.id]);
         const cls = [p.out ? 'out' : '', (g.phase === 'choose' && i === g.turn) || (g.phase === 'tiebreak' && g.tb && g.tb.picker === p.id) ? 'turn' : '', p.id === me.pid ? 'me' : ''].join(' ');
-        return `<div class="pchip ${cls}"><div class="pn">${esc(p.id === me.pid ? 'You' : p.name)}</div><div class="pc">${p.out ? (p.left ? 'Left' : 'Out') : p.count + ' 🂠'}</div></div>`;
+        return `<div class="pchip ${cls}" data-pid="${esc(p.id)}"><div class="pn">${esc(p.id === me.pid ? 'You' : p.name)}</div><div class="pc" data-after="${
+          p.out ? (p.left ? 'Left' : 'Out') : p.count + ' 🂠'
+        }">${showOut ? (p.left ? 'Left' : 'Out') : shown + ' 🂠'}</div></div>`;
       })
       .join('')}</div>`;
   }
 
   function renderGame() {
     const g = view.game;
+    const rkey = [g.phase, g.round, g.tb ? g.tb.steps.length : 0, myTop, g.players.map((p) => p.count + (p.out ? 'x' : '')).join(','), g.pot, !!g.result, muted].join('|');
+    if (renderGame.rkey === rkey && document.querySelector('main.game')) return updateTimers();
+    renderGame.rkey = rkey;
     const meP = gp(me.pid);
     const spectator = !meP;
     const active = g.players[g.turn];
@@ -1735,7 +1744,7 @@ window.NN_PHOTOS = {
         ? `<div class="status mine">Tie-break! Pick a stat from your next card <span data-timer="turn"></span></div>`
         : `<div class="status"><b>${esc(pname(tbPicker))}</b> is picking the tie-break stat… <span data-timer="turn"></span></div>`;
       body = `<div class="reveal">${renderSteps(g.tb.steps)}</div>${status}${
-        inTie ? cardHTML(myTop, { clickable: myTurn }) + `<p class="muted small center-text">Your next card</p>` : ''
+        inTie ? drawnCard(myTop, myTurn) + `<p class="muted small center-text">Your next card</p>` : ''
       }`;
     } else {
       const status = myTurn
@@ -1744,14 +1753,15 @@ window.NN_PHOTOS = {
       let mine;
       if (spectator) mine = '<p class="muted center-text">You are watching this game.</p>';
       else if (meP.out) mine = `<p class="muted center-text">You're out of cards. Watching the rest of the game.</p>`;
-      else mine = cardHTML(myTop, { clickable: myTurn });
+      else mine = drawnCard(myTop, myTurn);
       body = `${status}${mine}${!spectator && !meP.out ? `<p class="muted small center-text">Your top card · ${meP.count} in your pile</p>` : ''}`;
     }
 
     const potNote =
       g.pot > 0 && g.phase !== 'over' ? `<div class="potnote">${g.pot} tied card${g.pot > 1 ? 's' : ''} waiting for the next winner</div>` : '';
 
-    $app.innerHTML = `${topBar(meta + hostMenu)}<main class="game">${playersStrip(g)}${potNote}${body}
+    const before = g.phase === 'reveal' ? countsBefore(g) : null;
+    $app.innerHTML = `${topBar(meta + hostMenu)}<main class="game">${playersStrip(g, before)}${potNote}${body}
       ${g.phase !== 'over' ? `<button class="link muted small" id="leaveg">${host ? 'Close room' : 'Leave game'}</button>` : ''}</main>`;
     bindTop();
 
@@ -1779,7 +1789,82 @@ window.NN_PHOTOS = {
     $app.querySelectorAll('[data-again]').forEach((b) => (b.onclick = hostBackToLobby));
     $app.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hostClose));
     $app.querySelectorAll('[data-leave]').forEach((b) => (b.onclick = clientLeave));
+    if (g.phase === 'reveal') scheduleFly(g);
     updateTimers();
+  }
+
+  // ---------- animations ----------
+  let lastDrawn = null;
+  function drawnCard(id, clickable) {
+    const fresh = id != null && id !== lastDrawn;
+    lastDrawn = id;
+    return `<div class="drawwrap"><div class="deckpile"></div><div class="flipcard ${fresh ? 'draw' : ''}"><div class="fback"><div class="back-logo">నువ్వా<br>నేనా</div></div><div class="ffront">${cardHTML(
+      id,
+      { clickable }
+    )}</div></div></div>`;
+  }
+
+  // Card counts as they were before this round's cards moved
+  function countsBefore(g) {
+    const L = g.last;
+    const out = {};
+    if (!L) return out;
+    for (const p of g.players) out[p.id] = p.count;
+    for (const st of L.steps) for (const pl of st.plays) if (out[pl.pid] != null) out[pl.pid] += 1;
+    if (L.winner && out[L.winner] != null) out[L.winner] -= L.taken;
+    return out;
+  }
+
+  // Timing of the reveal, shared by the CSS delays and the fly step
+  const FLIP_GAP = 220;
+  const STEP_GAP = 900;
+  function revealTimes(L) {
+    let t = 150;
+    const steps = L.steps.map((st) => {
+      const start = t;
+      t += st.plays.length * FLIP_GAP + (st.plays.length ? STEP_GAP : 0);
+      return start;
+    });
+    return { steps, banner: t, fly: t + 1700 };
+  }
+
+  let flyTimer = null;
+  function scheduleFly(g) {
+    clearTimeout(flyTimer);
+    const L = g.last;
+    if (!L) return;
+    const T = revealTimes(L);
+    flyTimer = setTimeout(() => flyToWinner(L), T.fly);
+  }
+
+  function flyToWinner(L) {
+    const flipped = [...document.querySelectorAll('.reveal .miniflip')];
+    const target = L.winner ? document.querySelector(`.pchip[data-pid="${CSS.escape(L.winner)}"]`) : null;
+    flipped.forEach((el, i) => {
+      const isFlop = L.flop && String(L.flop.card) === el.dataset.card;
+      const r = el.getBoundingClientRect();
+      let dx = 0;
+      let dy = 260;
+      if (target && !isFlop) {
+        const t = target.getBoundingClientRect();
+        dx = t.left + t.width / 2 - (r.left + r.width / 2);
+        dy = t.top + t.height / 2 - (r.top + r.height / 2);
+      }
+      el.style.animation = 'none';
+      el.style.transition = `transform .75s cubic-bezier(.5,-0.2,.6,1) ${i * 90}ms, opacity .75s ease ${i * 90}ms`;
+      el.style.transform = `translate(${dx}px, ${dy}px) scale(${isFlop ? 0.6 : 0.25}) rotate(${isFlop ? 25 : -8}deg)`;
+      el.style.opacity = '0';
+    });
+    setTimeout(() => {
+      document.querySelectorAll('.pchip .pc').forEach((pc) => {
+        if (pc.textContent !== pc.dataset.after) {
+          pc.textContent = pc.dataset.after;
+          pc.parentElement.classList.add('bump');
+        }
+      });
+      if (target) target.classList.add('gotcards');
+      if (L.winner === me.pid) winSound();
+    }, 750 + flipped.length * 90);
   }
 
   function stepHead(st, si) {
@@ -1787,14 +1872,16 @@ window.NN_PHOTOS = {
     const who = esc(pname(st.picker));
     const verb = si === 0 ? 'chose' : 'picked';
     const pre = si === 0 ? '' : `<span class="tbtag">Tie-break ${si}</span> `;
+    if (si > 0) return `<div class="rhead">${pre}Next cards on <b>${f.icon} ${f.label}</b></div>`;
     return `<div class="rhead">${pre}${who} ${verb} <b>${f.icon} ${f.label}</b>${f.lower ? ' (earlier wins)' : ''}${
       st.auto ? ' <span class="muted small">(time ran out, random pick)</span>' : ''
     }</div>`;
   }
 
-  function renderSteps(steps, flop) {
+  function renderSteps(steps, flop, times) {
     return steps
       .map((st, si) => {
+        const base = times ? times.steps[si] : null;
         if (st.walkover) return `<div class="tieline">${esc(pname(st.walkover))} is the only one left with cards, so they take it.</div>`;
         const cards = st.plays
           .map((p) => {
@@ -1802,11 +1889,12 @@ window.NN_PHOTOS = {
             if (st.tied.includes(p.pid)) cls = 'tie';
             else if (p.value === st.best && !st.tied.length) cls = 'win';
             if (flop && flop.card === p.card) cls += ' flop';
-            return miniCard(p, st.field, cls);
+            return miniCard(p, st.field, cls, base == null ? null : base + st.plays.indexOf(p) * FLIP_GAP);
           })
           .join('');
+        const tdelay = base == null ? '' : ` style="animation-delay:${base + st.plays.length * FLIP_GAP + 200}ms"`;
         const tie = st.tied.length
-          ? `<div class="tieline">Tie between ${st.tied.map((x) => esc(pname(x))).join(' and ')}! Cards set aside. Next cards decide, on a stat the tie-break picker chooses.</div>`
+          ? `<div class="tieline fadein"${tdelay}>Tie between ${st.tied.map((x) => esc(pname(x))).join(' and ')}! Cards set aside. Their next cards decide, on the same stat.</div>`
           : '';
         return `${stepHead(st, si)}<div class="minis">${cards}</div>${tie}`;
       })
@@ -1816,20 +1904,35 @@ window.NN_PHOTOS = {
   function renderReveal(g) {
     const L = g.last;
     if (!L) return '';
-    const steps = renderSteps(L.steps, L.flop);
+    const T = revealTimes(L);
+    const steps = renderSteps(L.steps, L.flop, T);
     let banner;
     if (L.winner) {
       const w = L.winner === me.pid;
       const own = L.steps.reduce((a, st) => a + st.plays.filter((p) => p.pid === L.winner).length, 0);
       const gain = L.taken - own;
-      banner = `<div class="banner ${w ? 'me' : ''}">${w ? 'You win' : esc(pname(L.winner)) + ' wins'} the round · +${gain} card${gain === 1 ? '' : 's'}${
-        L.potIn ? `<div class="small muted">including ${L.potIn} from the tie pile</div>` : ''
-      }</div>`;
+      const dec = L.steps.filter((st) => st.plays.length > 1 && !st.tied.length).pop();
+      let why = '';
+      if (dec) {
+        const f = fieldDef(dec.field);
+        const wp = dec.plays.find((p) => p.pid === L.winner);
+        const others = dec.plays.filter((p) => p.pid !== L.winner);
+        why = `<div class="why">${esc(CARDS[wp.card].name)}'s <b>${fmt(dec.field, wp.value)}</b> is the ${f.lower ? 'earliest' : 'highest'} ${f.label.toLowerCase()}${
+          others.length ? ` · beats ${others.map((p) => `${p.pid === me.pid ? 'your' : esc(pname(p.pid)) + "'s"} ${fmt(dec.field, p.value)}`).join(', ')}` : ''
+        }</div>`;
+      } else {
+        why = `<div class="why">The only player left in the tie-break</div>`;
+      }
+      banner = `<div class="banner win ${w ? 'me' : ''}" style="animation-delay:${T.banner}ms"><div class="crown">👑</div><div class="bt">${
+        w ? 'You win the round!' : esc(pname(L.winner)) + ' wins the round!'
+      }</div>${why}<div class="gain">+${gain} card${gain === 1 ? '' : 's'}${L.potIn ? ` (including ${L.potIn} from the tie pile)` : ''}</div></div>`;
     } else {
-      banner = `<div class="banner">Still tied. ${L.potLeft} cards wait for the next winner.</div>`;
+      banner = `<div class="banner win" style="animation-delay:${T.banner}ms">Still tied. ${L.potLeft} cards wait for the next winner.</div>`;
     }
     const ff = L.flop ? fieldDef(L.flop.field) : null;
-    const flopNote = L.flop ? `<div class="muted small center-text">${esc(CARDS[L.flop.card].name)} had the weakest ${ff.label.toLowerCase()} and leaves the game.</div>` : '';
+    const flopNote = L.flop
+      ? `<div class="muted small center-text fadein" style="animation-delay:${T.banner + 300}ms">${esc(CARDS[L.flop.card].name)} had the weakest ${ff.label.toLowerCase()} and leaves the game.</div>`
+      : '';
     return `<div class="reveal">${steps}${banner}${flopNote}
       <div class="bar"><div class="fill" data-timer="reveal"></div></div></div>`;
   }
@@ -1909,11 +2012,11 @@ window.NN_PHOTOS = {
       <ol class="rules">
         <li>Everyone gets a pile of face-down cards. You only see your top card.</li>
         <li>Turns go clockwise. On your turn, pick the stat on your top card you think will beat everyone.</li>
-        <li>Everyone shows their top card. The highest value on that stat takes all the shown cards. For <b>Debut year</b>, the earliest year wins.</li>
-        <li><b>Tie at the top?</b> The tied cards are set aside. The player who chose the stat (or the next tied player, if they aren't in the tie) picks a stat from their next card, the tied players show their next cards, and the winner takes everything.</li>
-        <li><b>Quick game</b> (on by default): the weakest card of each round leaves the game, so the deck shrinks and every game finishes.</li>
+        <li>Everyone shows their top card. The highest value on that stat wins: the winner keeps their own card and takes everyone else's, all to the bottom of their pile. For <b>Debut year</b>, the earliest year wins.</li>
+        <li><b>Tie at the top?</b> The tied cards are set aside and the tied players show their next cards, compared on the same stat. The winner takes everything.</li>
+        <li><b>Quick game</b> (optional, off by default): the weakest card of each round leaves the game instead of going to the winner, so the deck shrinks and games finish faster.</li>
         <li>Run out of cards and you are out. The last player holding cards wins.</li>
-        <li><b>Timed game:</b> most cards when the clock runs out wins. <b>Untimed:</b> play until one player is left (or the round limit, if quick game is off).</li>
+        <li><b>Timed game:</b> most cards when the clock runs out wins. <b>Untimed:</b> play until one player is left, or until the round limit, when the most cards wins.</li>
       </ol>
       <p class="muted small">Stats: Movies (Telugu films), Debut year (first Telugu film), Age, Hits, Awards (Nandi + Filmfare South + National), Instagram followers (millions), Top grosser (₹ crore, worldwide gross of their biggest Telugu film). Numbers are rounded and some are estimates.</p>${
         Object.values(PHOTOS).some(Boolean) ? '<button class="link" id="credits">Photo credits</button>' : ''
