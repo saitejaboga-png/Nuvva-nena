@@ -1507,7 +1507,7 @@ window.NN_PHOTOS = {
       ${topBar()}
       <main class="home">
         <div class="hero">
-          <div class="logo">నువ్వా నేనా</div>
+          <img class="biglogo" src="logo.webp" alt="Nuvva Nena" width="240" height="237">
           <div class="tag">Nuvva Nena · the Telugu cinema card battle</div>
         </div>
         <label class="lbl" for="name">Your name</label>

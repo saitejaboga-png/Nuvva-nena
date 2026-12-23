@@ -221,3 +221,4 @@ h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: v
 .flipcard:not(.draw) .fback { display: none; }
 @keyframes facefront { 0%, 62% { opacity: 0; } 63%, 100% { opacity: 1; } }
 @keyframes faceback { 0%, 62% { opacity: 1; } 63%, 100% { opacity: 0; } }
+.biglogo { display: block; width: 240px; max-width: 70vw; height: auto; margin: 0 auto 4px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); }

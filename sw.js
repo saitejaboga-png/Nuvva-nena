@@ -1,6 +1,6 @@
 /* Network first, saved copy as backup, so updates show up without reinstalling. */
-const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'game.js', 'photos.js', 'mqtt.min.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'noto-sans-telugu-800.woff2'];
-const CACHE = 'nuvvanena-v10';
+const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'game.js', 'photos.js', 'mqtt.min.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icon-maskable-512.png', 'logo.webp', 'noto-sans-telugu-800.woff2'];
+const CACHE = 'nuvvanena-v11';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
